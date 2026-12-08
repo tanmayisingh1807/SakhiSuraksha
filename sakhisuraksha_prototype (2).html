@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SakhiSuraksha — Women's Safety Companion Prototype</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bgNavy: '#100B1F',
+                        bgSecondary: '#1A1230',
+                        bgCard: '#24183D',
+                        primaryPurple: '#6C3DFF',
+                        lavender: '#B9A0FF',
+                        neonPink: '#FF3CAC',
+                        softPink: '#FF83C8',
+                        successGreen: '#55D6A5',
+                        warningYellow: '#FFCB69',
+                        textMain: '#FFFFFF',
+                        textMuted: '#C8BEDD'
+                    },
+                    animation: {
+                        'pulse-glow': 'pulseGlow 2s infinite',
+                        'strobe': 'strobeBg 0.8s infinite alternate',
+                        'float': 'floatAnim 3s ease-in-out infinite'
+                    },
+                    keyframes: {
+                        pulseGlow: {
+                            '0%, 100%': { boxShadow: '0 0 25px rgba(255, 60, 172, 0.6), 0 0 50px rgba(108, 61, 255, 0.4)' },
+                            '50%': { boxShadow: '0 0 45px rgba(255, 60, 172, 0.9), 0 0 80px rgba(255, 60, 172, 0.7)' }
+                        },
+                        strobeBg: {
+                            '0%': { backgroundColor: '#100B1F' },
+                            '100%': { backgroundColor: '#2C0823' }
+                        },
+                        floatAnim: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-6px)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: #080511;
+            color: #FFFFFF;
+        }
+        .glass-card {
+            background: rgba(36, 24, 61, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(185, 160, 255, 0.15);
+        }
+        .neon-border {
+            border-color: rgba(255, 60, 172, 0.4);
+        }
+        .glow-pink {
+            filter: drop-shadow(0 0 8px rgba(255, 60, 172, 0.8));
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #100B1F;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #6C3DFF;
+            border-radius: 4px;
+        }
+    </style>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="flex items-center justify-center min-h-screen p-0 md:p-4">
+
+    <!-- Mobile Device Frame Wrapper for Desktop / Responsive on Mobile -->
+    <div class="w-full max-w-md h-screen md:h-[844px] bg-bgNavy md:rounded-[40px] shadow-2xl border-0 md:border-8 md:border-[#24183D] flex flex-col relative overflow-hidden">
+        
+        <!-- Top Status Bar (Mobile Look) -->
+        <div class="w-full px-6 pt-3 pb-2 flex items-center justify-between text-xs text-lavender/70 shrink-0 select-none z-30 bg-bgNavy/80 backdrop-blur-md">
+            <span class="font-bold text-white" id="clock-display">19:30</span>
+            <div class="flex items-center space-x-2">
+                <i class="fas fa-signal text-[10px]"></i>
+                <i class="fas fa-wifi text-[10px]"></i>
+                <i class="fas fa-battery-full text-[10px]"></i>
+            </div>
+        </div>
+
+        <!-- Dynamic Screen Content Container -->
+        <div id="screenContainer" class="flex-1 overflow-y-auto relative pb-20 scroll-smooth">
+            <!-- Screens will be dynamically populated here -->
+        </div>
+
+        <!-- Global Toast Notification Banner -->
+        <div id="toastNotification" class="fixed md:absolute bottom-20 left-1/2 -translate-x-1/2 w-11/12 max-w-sm bg-bgCard border border-primaryPurple text-white px-4 py-3 rounded-2xl shadow-2xl z-50 transition-all duration-300 opacity-0 pointer-events-none transform translate-y-4 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div id="toastIcon" class="w-8 h-8 rounded-full bg-primaryPurple/20 text-lavender flex items-center justify-center shrink-0">
+                    🔔
+                </div>
+                <div>
+                    <h5 id="toastTitle" class="text-xs font-bold text-lavender">Notification</h5>
+                    <p id="toastMessage" class="text-xs text-textMuted">Action completed successfully.</p>
+                </div>
+            </div>
+            <button onclick="hideToast()" class="text-textMuted hover:text-white text-xs p-1">✕</button>
+        </div>
+
+        <!-- Simulated Emergency Call Modal Overlay -->
+        <div id="callOverlay" class="absolute inset-0 bg-bgNavy/95 z-50 flex flex-col items-center justify-between p-6 opacity-0 pointer-events-none transition-all duration-300">
+            <div class="pt-8 text-center space-y-2">
+                <div class="inline-flex items-center space-x-2 bg-neonPink/20 text-neonPink border border-neonPink/40 px-3 py-1 rounded-full text-xs font-bold animate-pulse">
+                    <span class="w-2 h-2 rounded-full bg-neonPink animate-ping"></span>
+                    <span id="callTypeLabel">EMERGENCY CALL</span>
+                </div>
+                <h3 id="callTargetName" class="text-xl font-extrabold text-white pt-2">Women Helpline (1091)</h3>
+                <p id="callTargetPhone" class="text-xs text-lavender font-mono">+91 1091</p>
+                <p id="callStatusText" class="text-xs text-successGreen font-semibold animate-pulse">Connecting to emergency dispatch...</p>
+            </div>
+
+            <!-- Call Timer & Animation -->
+            <div class="flex flex-col items-center justify-center space-y-4">
+                <div class="w-28 h-28 rounded-full bg-gradient-to-tr from-neonPink via-primaryPurple to-lavender p-1 animate-pulse flex items-center justify-center shadow-2xl shadow-neonPink/40">
+                    <div class="w-full h-full bg-bgNavy rounded-full flex items-center justify-center text-3xl text-neonPink">
+                        📞
+                    </div>
+                </div>
+                <p id="callTimer" class="text-lg font-mono font-bold text-white">00:00</p>
+                <div class="text-[10px] text-textMuted bg-bgCard px-3 py-1 rounded-xl border border-primaryPurple/30">
+                    📍 Live GPS Coordinates Broadcast Active
+                </div>
+            </div>
+
+            <!-- Call Controls -->
+            <div class="w-full space-y-3 pb-6">
+                <a id="nativeDialerBtn" href="tel:1091" class="w-full py-2.5 rounded-xl bg-primaryPurple/30 border border-primaryPurple text-lavender hover:text-white font-bold text-xs flex items-center justify-center space-x-2 transition">
+                    <i class="fas fa-external-link-alt text-xs"></i>
+                    <span>Open Device Phone Dialer</span>
+                </a>
+                <button onclick="endEmergencyCall()" class="w-full py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-lg shadow-red-600/40 active:scale-95 transition-all flex items-center justify-center space-x-2">
+                    <i class="fas fa-phone-slash"></i>
+                    <span>End Emergency Call</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation Bar -->
+        <div id="bottomNav" class="absolute bottom-0 left-0 right-0 h-16 bg-bgNavy/95 border-t border-primaryPurple/20 flex items-center justify-around px-2 z-40 backdrop-blur-lg">
+            <button onclick="navigateTo('home')" id="navHome" class="nav-item flex flex-col items-center justify-center w-1/5 py-1 text-neonPink transition-all duration-200">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                <span class="text-[10px] font-medium">Home</span>
+            </button>
+            <button onclick="navigateTo('saferoute')" id="navSafeRoute" class="nav-item flex flex-col items-center justify-center w-1/5 py-1 text-textMuted hover:text-lavender transition-all duration-200">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l5.447 2.724A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+                <span class="text-[10px] font-medium">SafeRoute</span>
+            </button>
+            <button onclick="triggerSOS('button')" class="flex flex-col items-center justify-center w-1/5 py-1 -mt-5">
+                <div class="w-12 h-12 rounded-full bg-gradient-to-tr from-neonPink to-primaryPurple flex items-center justify-center shadow-lg shadow-neonPink/40 border-2 border-white/30 transform hover:scale-105 active:scale-95 transition-all">
+                    <span class="text-xs font-black tracking-wider text-white">SOS</span>
+                </div>
+            </button>
+            <button onclick="navigateTo('voice')" id="navVoice" class="nav-item flex flex-col items-center justify-center w-1/5 py-1 text-textMuted hover:text-lavender transition-all duration-200">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 016 0v6a3 3 0 01-3 3z"/></svg>
+                <span class="text-[10px] font-medium">Guardian</span>
+            </button>
+            <button onclick="navigateTo('settings')" id="navSettings" class="nav-item flex flex-col items-center justify-center w-1/5 py-1 text-textMuted hover:text-lavender transition-all duration-200">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <span class="text-[10px] font-medium">Settings</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Application Logic Script -->
+    <script>
+        // Application State & Default Data
+        const DEFAULT_STATE = {
+            hasCompletedOnboarding: false,
+            currentScreen: 'splash',
+            sosActive: false,
+            sosCountdown: 15,
+            useFastTimer: true,
+            sosTriggerType: 'button',
+            helplineNumber: '1091',
+            userLocation: {
+                lat: 28.6139,
+                lng: 77.2090,
+                address: 'Connaught Place, New Delhi'
+            },
+            audioAlarmPlaying: false,
+            contacts: [
+                { id: '1', name: 'Papa (Rajesh Sharma)', phone: '+91 98765 43210', relation: 'Father', priority: 'Primary' },
+                { id: '2', name: 'Aanya (Sister)', phone: '+91 98123 45678', relation: 'Sister', priority: 'High' },
+                { id: '3', name: 'Priya (Best Friend)', phone: '+91 97111 22334', relation: 'Friend', priority: 'Secondary' }
+            ],
+            secretPhrases: [
+                {
+                    id: 'ph-1',
+                    phrase: "purple notebook le aana",
+                    action: "call_contacts",
+                    actionTitle: "Call & Share Live GPS Location with Trusted Contacts",
+                    icon: "📞"
+                },
+                {
+                    id: 'ph-2',
+                    phrase: "are you free tomorrow?",
+                    action: "location_contacts",
+                    actionTitle: "Send Live Location to Trusted Contacts",
+                    icon: "📍"
+                },
+                {
+                    id: 'ph-3',
+                    phrase: "are you okay?",
+                    action: "call_helpline",
+                    actionTitle: "Call 1091 & Send Location to Women Helpline",
+                    icon: "🚨"
+                }
+            ],
+            selectedRoute: null
+        };
+
+        // Load or initialize state from localStorage
+        let state = JSON.parse(localStorage.getItem('sakhi_state')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
+
+        function saveState() {
+            localStorage.setItem('sakhi_state', JSON.stringify(state));
+        }
+
+        // Clock Update Function
+        function updateClock() {
+            const clockEl = document.getElementById('clock-display');
+            if (clockEl) {
+                const now = new Date();
+                const hours = now.getHours().toString().padStart(2, '0');
+                const minutes = now.getMinutes().toString().padStart(2, '0');
+                clockEl.innerText = `${hours}:${minutes}`;
+            }
+        }
+
+        // Global Toast Notification System
+        function showToast(title, message, icon = '🔔') {
+            const toast = document.getElementById('toastNotification');
+            const titleEl = document.getElementById('toastTitle');
+            const msgEl = document.getElementById('toastMessage');
+            const iconEl = document.getElementById('toastIcon');
+
+            if (!toast) return;
+
+            if (titleEl) titleEl.innerText = title;
+            if (msgEl) msgEl.innerText = message;
+            if (iconEl) iconEl.innerText = icon;
+
+            toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            setTimeout(() => {
+                hideToast();
+            }, 3500);
+        }
+
+        function hideToast() {
+            const toast = document.getElementById('toastNotification');
+            if (toast) {
+                toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }
+        }
+
+        // Navigation Controller
+        function navigateTo(screenName) {
+            state.currentScreen = screenName;
+            saveState();
+
+            // Highlight Bottom Navigation
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => {
+                item.classList.remove('text-neonPink');
+                item.classList.add('text-textMuted');
+            });
+
+            const activeMap = {
+                'home': 'navHome',
+                'saferoute': 'navSafeRoute',
+                'routeComparison': 'navSafeRoute',
+                'voice': 'navVoice',
+                'settings': 'navSettings'
+            };
+
+            if (activeMap[screenName]) {
+                const activeNav = document.getElementById(activeMap[screenName]);
+                if (activeNav) {
+                    activeNav.classList.add('text-neonPink');
+                    activeNav.classList.remove('text-textMuted');
+                }
+            }
+
+            // Hide bottom bar on splash and onboarding screens
+            const bottomNav = document.getElementById('bottomNav');
+            if (bottomNav) {
+                if (screenName === 'splash' || screenName === 'onboarding') {
+                    bottomNav.classList.add('hidden');
+                } else {
+                    bottomNav.classList.remove('hidden');
+                }
+            }
+
+            renderScreen();
+        }
+
+        // Emergency Phone Call Trigger System
+        let callTimerInterval = null;
+        let callSeconds = 0;
+
+        function initiateEmergencyCall(name, number, label = "EMERGENCY CALL") {
+            const overlay = document.getElementById('callOverlay');
+            const nameEl = document.getElementById('callTargetName');
+            const phoneEl = document.getElementById('callTargetPhone');
+            const labelEl = document.getElementById('callTypeLabel');
+            const statusEl = document.getElementById('callStatusText');
+            const timerEl = document.getElementById('callTimer');
+            const nativeBtn = document.getElementById('nativeDialerBtn');
+
+            if (!overlay) return;
+
+            if (nameEl) nameEl.innerText = name;
+            if (phoneEl) phoneEl.innerText = number;
+            if (labelEl) labelEl.innerText = label;
+            if (statusEl) statusEl.innerText = "Connecting to emergency dispatch...";
+            if (timerEl) timerEl.innerText = "00:00";
+            
+            const cleanNum = number.replace(/[^\d+]/g, '');
+            if (nativeBtn) nativeBtn.href = `tel:${cleanNum}`;
+
+            overlay.classList.remove('opacity-0', 'pointer-events-none');
+            overlay.classList.add('opacity-100');
+
+            callSeconds = 0;
+            if (callTimerInterval) clearInterval(callTimerInterval);
+            
+            setTimeout(() => {
+                if (statusEl) statusEl.innerText = "● Call Active — Live GPS Shared";
+            }, 1500);
+
+            callTimerInterval = setInterval(() => {
+                callSeconds++;
+                const m = Math.floor(callSeconds / 60);
+                const s = callSeconds % 60;
+                if (timerEl) timerEl.innerText = `${m < 10 ? '0' + m : m}:${s < 10 ? '0' + s : s}`;
+            }, 1000);
+        }
+
+        function endEmergencyCall() {
+            const overlay = document.getElementById('callOverlay');
+            if (callTimerInterval) clearInterval(callTimerInterval);
+            if (overlay) {
+                overlay.classList.add('opacity-0', 'pointer-events-none');
+                overlay.classList.remove('opacity-100');
+            }
+            showToast("Call Ended", "Emergency call disconnected.", "📞");
+        }
+
+        // Audio Siren Synthesizer
+        let audioCtx = null;
+        let oscillator = null;
+
+        function toggleAlarmSound() {
+            if (state.audioAlarmPlaying) {
+                stopSirenSound();
+            } else {
+                startSirenSound();
+            }
+        }
+
+        function startSirenSound() {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+
+                oscillator.type = 'sawtooth';
+                oscillator.frequency.setValueAtTime(600, audioCtx.currentTime);
+                oscillator.frequency.linearRampToValueAtTime(1200, audioCtx.currentTime + 0.5);
+
+                gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                oscillator.start();
+                state.audioAlarmPlaying = true;
+                saveState();
+                renderScreen();
+            } catch (e) {
+                console.log("Audio API unavailable:", e);
+            }
+        }
+
+        function stopSirenSound() {
+            if (oscillator) {
+                try { oscillator.stop(); } catch(e){}
+                oscillator = null;
+            }
+            state.audioAlarmPlaying = false;
+            saveState();
+            renderScreen();
+        }
+
+        // Emergency SOS Logic
+        let sosTimerInterval = null;
+
+        function triggerSOS(triggerType = 'button') {
+            state.sosActive = true;
+            state.sosTriggerType = triggerType;
+            state.sosCountdown = state.useFastTimer ? 15 : 600;
+            saveState();
+
+            showToast("SOS Triggered!", `Distress beacon active via ${triggerType.toUpperCase()} trigger.`, "🚨");
+            navigateTo('sosActive');
+
+            if (sosTimerInterval) clearInterval(sosTimerInterval);
+
+            sosTimerInterval = setInterval(() => {
+                state.sosCountdown--;
+                saveState();
+
+                const timerDisplay = document.getElementById('sosTimerDisplay');
+                if (timerDisplay) {
+                    const m = Math.floor(state.sosCountdown / 60);
+                    const s = state.sosCountdown % 60;
+                    timerDisplay.innerText = `${m < 10 ? '0' + m : m}:${s < 10 ? '0' + s : s}`;
+                }
+
+                if (state.sosCountdown <= 0) {
+                    clearInterval(sosTimerInterval);
+                    initiateEmergencyCall("Women Helpline", state.helplineNumber, "FALLBACK AUTOMATED DISPATCH");
+                }
+            }, 1000);
+        }
+
+        function cancelSOS() {
+            if (sosTimerInterval) clearInterval(sosTimerInterval);
+            state.sosActive = false;
+            stopSirenSound();
+            saveState();
+            showToast("SOS Cancelled", "Safety status restored.", "🛡️");
+            navigateTo('home');
+        }
+
+        function simulatePowerPress() {
+            showToast("Physical Key Event", "3x Power key sequence detected!", "⚡");
+            setTimeout(() => {
+                triggerSOS('power_3x');
+            }, 600);
+        }
+
+        // Voice Trigger Execution Handlers
+        let speechRecognizer = null;
+        let isVoiceListening = false;
+        let selectedLanguage = 'en-IN';
+
+        function executeSecretPhraseAction(matchedPhraseObj, recognizedText) {
+            updateLiveTranscript(`🚨 MATCHED: "${matchedPhraseObj.phrase}" -> Executing: ${matchedPhraseObj.actionTitle}`);
+            
+            switch (matchedPhraseObj.action) {
+                case 'call_contacts':
+                    const primaryContact = state.contacts[0] ? state.contacts[0].name : "Trusted Contacts";
+                    const primaryNum = state.contacts[0] ? state.contacts[0].phone : "+91 9876543210";
+                    showToast("Voice Action: Call Contacts", `Calling ${primaryContact}...`, "📞");
+                    initiateEmergencyCall(primaryContact, primaryNum, "GUARDIAN CONTACT CALL");
+                    break;
+                case 'alarm':
+                    showToast("Voice Action: Alarm", `Secret phrase recognized! Sounding emergency siren alarm.`, "🔊");
+                    startSirenSound();
+                    break;
+                case 'location_contacts':
+                    showToast("Voice Action: Location Sent", `Location shared with ${state.contacts.length} trusted contacts!`, "📍");
+                    break;
+                case 'call_helpline':
+                    showToast("Voice Action: Calling Helpline", `Dialing Women Helpline (${state.helplineNumber})...`, "🚨");
+                    initiateEmergencyCall("Women Helpline", state.helplineNumber, "HELPLINE EMERGENCY DISPATCH");
+                    break;
+                default:
+                    triggerSOS('voice');
+                    break;
+            }
+        }
+
+        // Web Speech Recognition Logic
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                updateLiveTranscript("⚠️ Web Speech API not supported in this browser. Use Chrome or Edge, or tap quick phrase test buttons.");
+                return null;
+            }
+
+            const recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = selectedLanguage;
+
+            recognition.onstart = () => {
+                isVoiceListening = true;
+                updateVoiceUI(true);
+                updateLiveTranscript("🎙️ Listening... Speak one of your configured secret phrases!");
+            };
+
+            recognition.onresult = (event) => {
+                let interimTranscript = '';
+                let finalTranscript = '';
+
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalTranscript += transcript;
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+
+                const spokenText = (finalTranscript || interimTranscript).trim().toLowerCase();
+                if (spokenText) {
+                    updateLiveTranscript(`Heard: "${spokenText}"`);
+                    checkSecretPhrasesMatch(spokenText);
+                }
+            };
+
+            recognition.onerror = (event) => {
+                if (event.error === 'not-allowed') {
+                    updateLiveTranscript("❌ Mic permission denied. Allow mic access in browser bar.");
+                    stopVoiceTester();
+                } else if (event.error !== 'no-speech') {
+                    updateLiveTranscript(`⚠️ Speech status: ${event.error}`);
+                }
+            };
+
+            recognition.onend = () => {
+                if (isVoiceListening) {
+                    try { recognition.start(); } catch (e) {}
+                } else {
+                    updateVoiceUI(false);
+                }
+            };
+
+            return recognition;
+        }
+
+        function toggleVoiceTester() {
+            if (isVoiceListening) stopVoiceTester();
+            else startVoiceTester();
+        }
+
+        function startVoiceTester() {
+            if (!speechRecognizer) speechRecognizer = initSpeechRecognition();
+            if (speechRecognizer) {
+                try {
+                    speechRecognizer.lang = selectedLanguage;
+                    speechRecognizer.start();
+                } catch (e) {}
+            }
+        }
+
+        function stopVoiceTester() {
+            isVoiceListening = false;
+            if (speechRecognizer) {
+                try { speechRecognizer.stop(); } catch (e) {}
+            }
+            updateVoiceUI(false);
+            updateLiveTranscript("Microphone standby.");
+        }
+
+        function checkSecretPhrasesMatch(spokenText) {
+            const cleanSpoken = spokenText.replace(/[^\w\s]/gi, '');
+
+            for (const item of state.secretPhrases) {
+                const cleanPhrase = item.phrase.toLowerCase().replace(/[^\w\s]/gi, '');
+                if (cleanSpoken.includes(cleanPhrase)) {
+                    executeSecretPhraseAction(item, spokenText);
+                    break;
+                }
+            }
+        }
+
+        function simulateSpecificPhrase(phraseText) {
+            updateLiveTranscript(`[Simulated Input]: "${phraseText}"`);
+            checkSecretPhrasesMatch(phraseText);
+        }
+
+        function updateLiveTranscript(msg) {
+            const elem = document.getElementById('live-transcript');
+            if (elem) elem.innerText = msg;
+        }
+
+        function updateVoiceUI(active) {
+            const badge = document.getElementById('voice-status-badge');
+            const icon = document.getElementById('voice-btn-icon');
+            const btnText = document.getElementById('voice-btn-text');
+
+            if (active) {
+                if (badge) {
+                    badge.className = "px-2.5 py-0.5 text-[10px] font-semibold rounded-full bg-neonPink/20 text-neonPink border border-neonPink/40 animate-pulse";
+                    badge.innerText = "● Live Listening";
+                }
+                if (icon) icon.className = "fas fa-stop mr-1";
+                if (btnText) btnText.innerText = "Stop Listening";
+            } else {
+                if (badge) {
+                    badge.className = "px-2.5 py-0.5 text-[10px] font-semibold rounded-full bg-primaryPurple/30 text-lavender";
+                    badge.innerText = "Standby";
+                }
+                if (icon) icon.className = "fas fa-play mr-1";
+                if (btnText) btnText.innerText = "Start Speech Detection";
+            }
+        }
+
+        // Contact Management Helpers
+        function addContact() {
+            const nameInput = document.getElementById('contactNameInput');
+            const phoneInput = document.getElementById('contactPhoneInput');
+            const relationInput = document.getElementById('contactRelationInput');
+
+            if (!nameInput || !phoneInput) return;
+
+            const name = nameInput.value.trim();
+            const phone = phoneInput.value.trim();
+            const relation = relationInput ? relationInput.value.trim() : 'Contact';
+
+            if (!name || !phone) {
+                showToast("Missing Info", "Please enter both name and phone number.", "⚠️");
+                return;
+            }
+
+            const newContact = {
+                id: Date.now().toString(),
+                name: name,
+                phone: phone,
+                relation: relation,
+                priority: 'Secondary'
+            };
+
+            state.contacts.push(newContact);
+            saveState();
+            showToast("Contact Added", `${name} added to trusted guardians.`, "👤");
+            renderScreen();
+        }
+
+        function removeContact(id) {
+            state.contacts = state.contacts.filter(c => c.id !== id);
+            saveState();
+            showToast("Contact Removed", "Trusted guardian updated.", "🗑️");
+            renderScreen();
+        }
+
+        function copyLocationToClipboard() {
+            const text = `🚨 EMERGENCY LOCATION ALERT from SakhiSuraksha:\nAddress: ${state.userLocation.address}\nGPS Coordinates: ${state.userLocation.lat}, ${state.userLocation.lng}\nMaps Link: https://maps.google.com/?q=${state.userLocation.lat},${state.userLocation.lng}`;
+            
+            const dummy = document.createElement("textarea");
+            document.body.appendChild(dummy);
+            dummy.value = text;
+            dummy.select();
+            document.execCommand("copy");
+            document.body.removeChild(dummy);
+
+            showToast("Location Copied", "GPS coordinates & Maps link copied to clipboard!", "📋");
+        }
+
+        // Screen Renderer Switchboard
+        function renderScreen() {
+            const container = document.getElementById('screenContainer');
+            if (!container) return;
+
+            switch (state.currentScreen) {
+                case 'splash':
+                    container.innerHTML = renderSplashScreen();
+                    break;
+                case 'onboarding':
+                    container.innerHTML = renderOnboardingScreen();
+                    break;
+                case 'home':
+                    container.innerHTML = renderHomeScreen();
+                    break;
+                case 'sosActive':
+                    container.innerHTML = renderSOSActiveScreen();
+                    break;
+                case 'contacts':
+                    container.innerHTML = renderContactsScreen();
+                    break;
+                case 'voice':
+                    container.innerHTML = renderVoiceScreen();
+                    break;
+                case 'saferoute':
+                    container.innerHTML = renderSafeRouteScreen();
+                    break;
+                case 'routeComparison':
+                    container.innerHTML = renderRouteComparisonScreen();
+                    break;
+                case 'emergencyAssistance':
+                    container.innerHTML = renderEmergencyAssistanceScreen();
+                    break;
+                case 'settings':
+                    container.innerHTML = renderSettingsScreen();
+                    break;
+                default:
+                    container.innerHTML = renderHomeScreen();
+            }
+        }
+
+        // Template 1: Splash Screen
+        function renderSplashScreen() {
+            return `
+                <div class="px-6 py-12 flex flex-col justify-between min-h-full bg-gradient-to-b from-bgNavy via-bgSecondary to-[#180F2E] text-center">
+                    <div class="pt-16 animate-float flex flex-col items-center">
+                        <div class="w-24 h-24 mb-4 rounded-3xl bg-gradient-to-tr from-neonPink via-primaryPurple to-lavender p-1 shadow-2xl shadow-primaryPurple/50 flex items-center justify-center">
+                            <div class="w-full h-full bg-bgNavy rounded-[22px] flex items-center justify-center">
+                                <svg class="w-12 h-12 text-neonPink glow-pink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h1 class="text-3xl font-extrabold tracking-tight text-white mb-1">Sakhi<span class="text-neonPink">Suraksha</span></h1>
+                        <p class="text-xs text-lavender font-medium tracking-widest uppercase">Your Safety. Your Power.</p>
+                    </div>
+
+                    <div class="space-y-3 pb-8">
+                        <div class="inline-flex items-center space-x-2 bg-primaryPurple/20 text-lavender border border-primaryPurple/40 px-3 py-1 rounded-full text-[11px]">
+                            <span class="w-2 h-2 rounded-full bg-successGreen animate-pulse"></span>
+                            <span>Interactive Demonstration Prototype</span>
+                        </div>
+                        <button onclick="navigateTo('onboarding')" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-neonPink to-primaryPurple text-white font-bold text-sm shadow-lg shadow-neonPink/30 hover:opacity-95 active:scale-98 transition-all flex items-center justify-center space-x-2">
+                            <span>Launch SakhiSuraksha</span>
+                            <i class="fas fa-arrow-right text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Template 2: Onboarding Screen
+        function renderOnboardingScreen() {
+            return `
+                <div class="px-6 py-8 flex flex-col justify-between min-h-full bg-gradient-to-b from-bgNavy via-bgSecondary to-bgCard text-center">
+                    <div class="pt-4 animate-float">
+                        <div class="w-16 h-16 mx-auto mb-2 rounded-2xl bg-gradient-to-tr from-neonPink via-primaryPurple to-lavender p-1 shadow-2xl flex items-center justify-center">
+                            <div class="w-full h-full bg-bgNavy rounded-[14px] flex items-center justify-center">
+                                <svg class="w-8 h-8 text-neonPink glow-pink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h2 class="text-xl font-extrabold text-white mb-0.5">Welcome to Sakhi<span class="text-neonPink">Suraksha</span></h2>
+                        <p class="text-xs text-lavender font-medium">Empowering personal protection anywhere</p>
+                    </div>
+
+                    <div class="my-4 space-y-3">
+                        <div class="glass-card p-3 rounded-2xl neon-border text-left flex items-start space-x-3">
+                            <div class="p-2 bg-neonPink/20 text-neonPink rounded-xl shrink-0 text-sm">⚡</div>
+                            <div>
+                                <h4 class="text-xs font-bold text-white">3x Power Key SOS Trigger</h4>
+                                <p class="text-[11px] text-textMuted mt-0.5">Simulate rapid physical key clicks to launch instant emergency distress beacons.</p>
+                            </div>
+                        </div>
+
+                        <div class="glass-card p-3 rounded-2xl neon-border text-left flex items-start space-x-3">
+                            <div class="p-2 bg-primaryPurple/20 text-lavender rounded-xl shrink-0 text-sm">🎙️</div>
+                            <div>
+                                <h4 class="text-xs font-bold text-white">Discreet Voice Guardian</h4>
+                                <p class="text-[11px] text-textMuted mt-0.5">Speak secret phrases like "purple notebook le aana" or "mummy mujhe nhi jana".</p>
+                            </div>
+                        </div>
+
+                        <div class="glass-card p-3 rounded-2xl neon-border text-left flex items-start space-x-3">
+                            <div class="p-2 bg-successGreen/20 text-successGreen rounded-xl shrink-0 text-sm">🗺️</div>
+                            <div>
+                                <h4 class="text-xs font-bold text-white">AI SafeRoute Night Navigation</h4>
+                                <p class="text-[11px] text-textMuted mt-0.5">Evaluate routes based on lighting quality, crowd density, and police booths.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2 pb-2">
+                        <button onclick="state.hasCompletedOnboarding=true; saveState(); navigateTo('home');" class="w-full py-3 rounded-2xl bg-gradient-to-r from-neonPink to-primaryPurple text-white font-bold text-xs shadow-lg shadow-neonPink/30 hover:opacity-95 transition">
+                            Grant Permissions & Enter App
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Template 3: Home Dashboard
+        function renderHomeScreen() {
+            return `
+                <div class="p-4 space-y-4">
+                    <!-- Status Header Card -->
+                    <div class="glass-card p-3.5 rounded-2xl neon-border flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="relative">
+                                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-primaryPurple to-neonPink p-0.5">
+                                    <div class="w-full h-full bg-bgNavy rounded-full flex items-center justify-center text-base">👩🏻</div>
+                                </div>
+                                <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-successGreen rounded-full border-2 border-bgNavy"></span>
+                            </div>
+                            <div>
+                                <div class="flex items-center space-x-1.5">
+                                    <h3 class="font-bold text-xs text-white">Welcome, Sakhi</h3>
+                                    <span class="text-[9px] bg-neonPink/20 text-neonPink px-2 py-0.2 rounded-full font-medium">Protected</span>
+                                </div>
+                                <p class="text-[11px] text-textMuted flex items-center mt-0.5">
+                                    <i class="fas fa-map-marker-alt text-successGreen mr-1 text-[10px]"></i>
+                                    ${state.userLocation.address}
+                                </p>
+                            </div>
+                        </div>
+                        <button onclick="navigateTo('emergencyAssistance')" class="p-2 rounded-xl bg-bgSecondary border border-primaryPurple/30 text-lavender hover:bg-primaryPurple/20" title="Emergency Hub">
+                            <i class="fas fa-shield-alt text-xs text-neonPink"></i>
+                        </button>
+                    </div>
+
+                    <!-- Triple Power Button Simulator Banner -->
+                    <div class="p-3 bg-gradient-to-r from-bgCard to-bgSecondary rounded-2xl border border-primaryPurple/30 flex items-center justify-between">
+                        <div class="flex items-center space-x-2.5">
+                            <div class="p-2 rounded-xl bg-neonPink/20 text-neonPink text-xs">
+                                ⚡
+                            </div>
+                            <div>
+                                <h4 class="text-xs font-bold text-white">Power Key Trigger</h4>
+                                <p class="text-[10px] text-textMuted">Simulate 3x physical key press</p>
+                            </div>
+                        </div>
+                        <button onclick="simulatePowerPress()" class="px-3 py-1.5 rounded-xl bg-neonPink hover:bg-neonPink/90 text-white text-xs font-bold shadow-md shadow-neonPink/30 active:scale-95 transition-all">
+                            3x Click Test
+                        </button>
+                    </div>
+
+                    <!-- Central SOS Button -->
+                    <div class="py-2 flex flex-col items-center justify-center text-center">
+                        <div class="relative flex items-center justify-center">
+                            <div class="absolute w-44 h-44 rounded-full bg-neonPink/20 animate-ping opacity-30"></div>
+                            <div class="absolute w-36 h-36 rounded-full bg-primaryPurple/30 animate-pulse"></div>
+                            
+                            <button onclick="triggerSOS('button')" class="relative w-32 h-32 rounded-full bg-gradient-to-tr from-neonPink via-softPink to-primaryPurple p-1 shadow-2xl animate-pulse-glow transform hover:scale-105 active:scale-95 transition-all flex flex-col items-center justify-center cursor-pointer">
+                                <div class="w-full h-full rounded-full bg-gradient-to-b from-[#FF2A9D] to-[#9220E0] flex flex-col items-center justify-center border-2 border-white/30">
+                                    <i class="fas fa-bell text-2xl text-white glow-pink mb-0.5"></i>
+                                    <span class="text-xl font-black tracking-widest text-white drop-shadow-md">SOS</span>
+                                    <span class="text-[8px] uppercase tracking-wider text-white/90 font-bold">Tap to Alert</span>
+                                </div>
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-lavender font-medium mt-3">Instant distress alert to 3 trusted contacts & helpline</p>
+                    </div>
+
+                    <!-- Custom Voice Phrase Shortcuts -->
+                    <div class="glass-card p-3 rounded-2xl border border-primaryPurple/30 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-bold text-lavender uppercase tracking-wider flex items-center">
+                                <i class="fas fa-microphone text-neonPink mr-1.5 text-xs"></i> Voice Secret Phrases
+                            </h4>
+                            <button onclick="navigateTo('voice')" class="text-[10px] text-neonPink hover:underline">Manage</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button onclick="simulateSpecificPhrase('purple notebook le aana')" class="p-2 bg-bgNavy/80 hover:bg-bgCard border border-primaryPurple/30 rounded-xl text-left transition active:scale-95">
+                                <p class="text-[10px] font-bold text-white truncate">📞 Notebook</p>
+                                <p class="text-[8px] text-textMuted truncate">Call Contacts</p>
+                            </button>
+                            <button onclick="simulateSpecificPhrase('are you free tomorrow?')" class="p-2 bg-bgNavy/80 hover:bg-bgCard border border-primaryPurple/30 rounded-xl text-left transition active:scale-95">
+                                <p class="text-[10px] font-bold text-white truncate">📍 Free tomorrow</p>
+                                <p class="text-[8px] text-textMuted truncate">Send Location</p>
+                            </button>
+                            <button onclick="simulateSpecificPhrase('are you okay?')" class="p-2 bg-bgNavy/80 hover:bg-bgCard border border-primaryPurple/30 rounded-xl text-left transition active:scale-95">
+                                <p class="text-[10px] font-bold text-white truncate">🚨 Are you okay?</p>
+                                <p class="text-[8px] text-textMuted truncate">Call Helpline</p>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Quick Navigation & Trusted Contacts -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center px-1">
+                            <h4 class="text-xs font-bold text-lavender uppercase tracking-wider">Trusted Contacts (${state.contacts.length})</h4>
+                            <button onclick="navigateTo('contacts')" class="text-xs text-neonPink hover:underline font-semibold">Manage</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            ${state.contacts.slice(0, 3).map(c => `
+                                <div class="bg-bgCard border border-primaryPurple/20 p-2 rounded-xl text-center flex flex-col items-center">
+                                    <div class="w-7 h-7 rounded-full bg-primaryPurple/30 text-lavender font-bold flex items-center justify-center text-xs mb-1">
+                                        ${c.name.charAt(0)}
+                                    </div>
+                                    <p class="text-[11px] font-semibold text-white truncate w-full">${c.name.split(' ')[0]}</p>
+                                    <p class="text-[8px] text-textMuted truncate w-full">${c.relation}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Template 4: SOS Active Screen
+        function renderSOSActiveScreen() {
+            return `
+                <div class="min-h-full p-5 flex flex-col justify-between animate-strobe relative overflow-hidden">
+                    <div class="text-center pt-2">
+                        <div class="inline-flex items-center space-x-2 bg-neonPink/30 border border-neonPink text-neonPink px-3 py-0.5 rounded-full text-xs font-bold animate-bounce mb-2">
+                            <span class="w-2 h-2 rounded-full bg-neonPink animate-ping"></span>
+                            <span>EMERGENCY SOS ACTIVE</span>
+                        </div>
+                        <h2 class="text-xl font-black text-white">Distress Beacon Broadcasted</h2>
+                        <p class="text-xs text-lavender mt-0.5">Activated via ${state.sosTriggerType.toUpperCase()} trigger</p>
+                    </div>
+
+                    <!-- 10-Min Fallback Timer Display -->
+                    <div class="my-4 glass-card p-5 rounded-3xl border-2 border-neonPink text-center space-y-2 shadow-2xl">
+                        <div class="flex items-center justify-center space-x-2 text-xs font-bold text-lavender">
+                            <span>FALLBACK TIMED COUNTDOWN</span>
+                            <span class="bg-primaryPurple/40 text-lavender px-2 py-0.5 rounded text-[9px]">${state.useFastTimer ? 'Demo 15s' : '10m'}</span>
+                        </div>
+                        
+                        <div id="sosTimerDisplay" class="text-4xl font-black tracking-widest text-neonPink glow-pink my-1 font-mono">
+                            00:${state.sosCountdown < 10 ? '0' + state.sosCountdown : state.sosCountdown}
+                        </div>
+
+                        <p class="text-[10px] text-textMuted">
+                            If trusted contacts do not respond before timer expires, auto-call will connect to <strong class="text-white">${state.helplineNumber} Women Helpline</strong>.
+                        </p>
+
+                        <button onclick="toggleAlarmSound()" class="w-full py-2 rounded-xl border border-neonPink/50 ${state.audioAlarmPlaying ? 'bg-neonPink text-white' : 'bg-bgNavy text-neonPink'} font-bold text-xs flex items-center justify-center space-x-2 mt-2">
+                            <span>${state.audioAlarmPlaying ? '🔇 Stop Siren Alarm' : '🔊 Play Loud Siren Alarm'}</span>
+                        </button>
+                    </div>
+
+                    <!-- Contacts Alert Delivery Status -->
+                    <div class="space-y-1.5">
+                        <h4 class="text-xs font-bold text-lavender uppercase tracking-wider">Trusted Contacts Alert Status</h4>
+                        <div class="space-y-1.5">
+                            ${state.contacts.map((c, i) => `
+                                <div class="bg-bgCard/90 border border-primaryPurple/30 p-2 rounded-xl flex items-center justify-between text-xs">
+                                    <div class="flex items-center space-x-2">
+                                        <div class="w-2 h-2 rounded-full bg-successGreen animate-ping"></div>
+                                        <div>
+                                            <p class="font-bold text-white text-[11px]">${c.name}</p>
+                                            <p class="text-[9px] text-textMuted">${c.phone}</p>
+                                        </div>
+                                    </div>
+                                    <span class="text-[9px] bg-successGreen/20 text-successGreen px-2 py-0.5 rounded-full font-medium">
+                                        ${i === 0 ? 'SMS Delivered' : 'GPS Shared'}
+                                    </span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Hold to Cancel SOS Button -->
+                    <div class="pt-3">
+                        <button onclick="cancelSOS()" class="w-full py-3 rounded-2xl bg-bgCard border-2 border-primaryPurple text-white font-extrabold text-xs hover:bg-neonPink hover:border-neonPink transition-all shadow-xl flex items-center justify-center space-x-2">
+                            <i class="fas fa-times text-neonPink"></i>
+                            <span>I AM SAFE — CANCEL SOS</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Template 5: Voice Guardian Screen
+        function renderVoiceScreen() {
+            return `
+                <div class="p-4 space-y-4">
+                    <div class="glass-card p-3.5 rounded-2xl neon-border flex items-center justify-between">
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <h2 class="text-sm font-bold text-white">Sakhi Voice Guardian</h2>
+                                <span id="voice-status-badge" class="px-2.5 py-0.5 text-[10px] font-semibold rounded-full bg-primaryPurple/30 text-lavender">Standby</span>
+                            </div>
+                            <p class="text-[11px] text-textMuted mt-0.5">Hands-free trigger phrase voice recognition</p>
+                        </div>
+                        <div class="p-2 rounded-xl bg-primaryPurple/30 text-neonPink">
+                            <i class="fas fa-microphone"></i>
+                        </div>
+                    </div>
+
+                    <!-- Mic Controls Bar -->
+                    <div class="p-3 bg-bgCard rounded-2xl border border-primaryPurple/30 flex items-center justify-between">
+                        <button id="toggle-voice-btn" onclick="toggleVoiceTester()" class="px-3.5 py-2 bg-neonPink hover:bg-neonPink/90 text-white font-bold text-xs rounded-xl transition flex items-center space-x-1.5 shadow-md shadow-neonPink/30">
+                            <i class="fas fa-play" id="voice-btn-icon"></i>
+                            <span id="voice-btn-text">Start Speech Detection</span>
+                        </button>
+                        <select onchange="selectedLanguage=this.value; if(isVoiceListening){stopVoiceTester(); setTimeout(startVoiceTester,300);}" class="text-[11px] bg-bgNavy border border-primaryPurple/40 rounded-xl px-2 py-1.5 text-white outline-none">
+                            <option value="en-IN" selected>English (India)</option>
+                            <option value="hi-IN">Hindi (हिन्दी)</option>
+                        </select>
+                    </div>
+
+                    <!-- Live Speech Transcript Log -->
+                    <div class="p-3 bg-slate-950 text-slate-100 rounded-xl font-mono text-xs border border-primaryPurple/20 min-h-[50px]">
+                        <div class="text-slate-400 text-[10px] mb-1 flex justify-between items-center border-b border-slate-800 pb-1">
+                            <span><i class="fas fa-wave-square text-neonPink mr-1"></i> Live Microphone Feed:</span>
+                            <button onclick="updateLiveTranscript('Standby.')" class="text-[9px] text-slate-400 hover:text-white underline">Clear</button>
+                        </div>
+                        <div id="live-transcript" class="text-neonPink italic text-[11px]">Click 'Start Speech Detection' or tap quick phrase test buttons.</div>
+                    </div>
+
+                    <!-- Phrase Action Mappings -->
+                    <div class="space-y-2">
+                        <h4 class="text-xs font-bold text-lavender uppercase tracking-wider">Configured Trigger Phrases (${state.secretPhrases.length})</h4>
+                        <div class="space-y-2">
+                            ${state.secretPhrases.map(p => `
+                                <div class="glass-card p-3 rounded-2xl border border-primaryPurple/20 flex items-center justify-between">
+                                    <div class="flex items-center space-x-2.5">
+                                        <div class="w-8 h-8 rounded-xl bg-primaryPurple/20 text-lavender flex items-center justify-center text-sm">
+                                            ${p.icon}
+                                        </div>
+                                        <div>
+                                            <p class="text-xs font-bold text-white">"${p.phrase}"</p>
+                                            <p class="text-[10px] text-textMuted">${p.actionTitle}</p>
+                                        </div>
+                                    </div>
+                                    <button onclick="simulateSpecificPhrase('${p.phrase}')" class="px-2 py-1 rounded-lg bg-neonPink/20 text-neonPink border border-neonPink/40 text-[10px] font-bold hover:bg-neonPink hover:text-white transition">
+                                        Test
+                                    </button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Template 6: AI SafeRoute Input Screen
+        function renderSafeRouteScreen() {
+            return `
+                <div class="p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-base font-bold text-white">AI SafeRoute</h2>
+                            <p class="text-[11px] text-textMuted">Safety-aware night travel navigation</p>
+                        </div>
+                        <span class="text-[9px] bg-primaryPurple/30 text-lavender px-2 py-0.5 rounded-full font-semibold">AI Night Score</span>
+                    </div>
+
+                    <div class="glass-card p-3.5 rounded-2xl border border-primaryPurple/30 space-y-2.5">
+                        <div class="space-y-2">
+                            <div class="flex items-center space-x-2 bg-bgNavy/80 p-2.5 rounded-xl border border-primaryPurple/20">
+                                <span class="text-xs">🟢</span>
+                                <input type="text" value="Connaught Place, New Delhi" class="w-full bg-transparent text-xs text-white outline-none" readonly>
+                            </div>
+                            <div class="flex items-center space-x-2 bg-bgNavy/80 p-2.5 rounded-xl border border-primaryPurple/20">
+                                <span class="text-xs">🔴</span>
+                                <input id="routeDestination" type="text" value="Hauz Khas Village" class="w-full bg-transparent text-xs text-white outline-none" placeholder="Enter destination...">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                            <div class="bg-bgNavy/60 p-2 rounded-xl border border-primaryPurple/20">
+                                <label class="text-[9px] text-lavender block">Travel Mode</label>
+                                <select class="bg-transparent text-white w-full outline-none text-xs font-semibold mt-0.5">
+                                    <option value="walking">🚶‍♀️ Walking</option>
+                                    <option value="driving" selected>🚗 Driving / Cab</option>
+                                </select>
+                            </div>
+                            <div class="bg-bgNavy/60 p-2 rounded-xl border border-primaryPurple/20">
+                                <label class="text-[9px] text-lavender block">Departure Time</label>
+                                <select class="bg-transparent text-white w-full outline-none text-xs font-semibold mt-0.5">
+                                    <option value="now">Leave Now (Night)</option>
+                                    <option value="2200">10:00 PM</option>
+                                    <option value="0000">12:00 AM</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button onclick="navigateTo('routeComparison')" class="w-full py-3 rounded-xl bg-gradient-to-r from-neonPink to-primaryPurple text-white font-bold text-xs shadow-md shadow-neonPink/30 hover:opacity-95 transition flex items-center justify-center space-x-2">
+                            <i class="fas fa-route"></i>
+                            <span>Find My Safest Route</span>
+                        </button>
+                    </div>
+
+                    <!-- Simulated Live Map Display -->
+                    <div class="relative w-full h-48 rounded-2xl overflow-hidden border border-primaryPurple/40 bg-[#120B24] flex items-center justify-center shadow-inner">
+                        <svg class="w-full h-full" viewBox="0 0 400 180" fill="none">
+                            <path d="M0 30 H400 M0 90 H400 M0 150 H400" stroke="#24183D" stroke-width="1"/>
+                            <path d="M100 0 V180 M200 0 V180 M300 0 V180" stroke="#24183D" stroke-width="1"/>
+                            <path d="M 40 140 Q 120 40 350 60" stroke="#B9A0FF" stroke-width="4" stroke-dasharray="5 2"/>
+                            <path d="M 40 140 Q 200 160 350 60" stroke="#FF3CAC" stroke-width="3"/>
+                            <circle cx="40" cy="140" r="7" fill="#55D6A5"/>
+                            <circle cx="350" cy="60" r="7" fill="#FF3CAC"/>
+                            <!-- Map POI markers -->
+                            <circle cx="180" cy="80" r="4" fill="#FFCB69"/>
+                            <circle cx="280" cy="110" r="4" fill="#55D6A5"/>
+                        </svg>
+                        <div class="absolute top-2 right-2 bg-bgNavy/90 px-2 py-1 rounded text-[9px] text-lavender font-bold border border-primaryPurple/30">
+                            📍 Live Safety Indicators Map
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Template 7: Route Comparison Screen
+        function renderRouteComparisonScreen() {
+            return `
+                <div class="p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <button onclick="navigateTo('saferoute')" class="text-lavender hover:text-white">
+                                <i class="fas fa-arrow-left text-xs"></i>
+                            </button>
+                            <h2 class="text-sm font-bold text-white">Route Recommendations</h2>
+                        </div>
+                        <span class="text-[9px] bg-successGreen/20 text-successGreen px-2 py-0.5 rounded-full font-bold">3 Routes Evaluated</span>
+                    </div>
+
+                    <!-- Map Preview Banner -->
+                    <div class="relative w-full h-32 rounded-2xl overflow-hidden border border-primaryPurple/40 bg-[#120B24]">
+                        <svg class="w-full h-full" viewBox="0 0 400 120" fill="none">
+                            <path d="M 30 100 Q 120 20 370 40" stroke="#55D6A5" stroke-width="4"/>
+                            <path d="M 30 100 Q 200 110 370 40" stroke="#B9A0FF" stroke-width="3" stroke-dasharray="4 2"/>
+                            <path d="M 30 100 Q 150 90 370 40" stroke="#FFCB69" stroke-width="2"/>
+                            <circle cx="30" cy="100" r="5" fill="#55D6A5"/>
+                            <circle cx="370" cy="40" r="5" fill="#FF3CAC"/>
+                        </svg>
+                        <div class="absolute bottom-2 left-2 bg-bgNavy/90 px-2 py-0.5 rounded text-[8px] text-white">
+                            🟢 Recommended Route highlighted in green
+                        </div>
+                    </div>
+
+                    <!-- Candidate Routes Cards -->
+                    <div class="space-y-2">
+                        <!-- Route 1: Recommended -->
+                        <div class="glass-card p-3 rounded-2xl border-2 border-successGreen space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-1.5">
+                                    <span class="text-xs">🛡️</span>
+                                    <h4 class="text-xs font-bold text-white">1. Recommended Safety Route</h4>
+                                </div>
+                                <span class="text-[10px] bg-successGreen/20 text-successGreen px-2 py-0.5 rounded-full font-bold">94% Safety Score</span>
+                            </div>
+                            <p class="text-[10px] text-lavender">Via Janpath & Aurobindo Marg • 22 mins (8.4 km)</p>
+                            <div class="grid grid-cols-3 gap-1 pt-1 text-[9px] text-textMuted border-t border-primaryPurple/20">
+                                <span>💡 98% Street Lighting</span>
+                                <span>👥 High Public Activity</span>
+                                <span>👮 2 Police Patrol Hubs</span>
+                            </div>
+                        </div>
+
+                        <!-- Route 2: Well-Lit -->
+                        <div class="glass-card p-3 rounded-2xl border border-primaryPurple/30 space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-1.5">
+                                    <span class="text-xs">💡</span>
+                                    <h4 class="text-xs font-bold text-white">2. Well-Lit Ring Road</h4>
+                                </div>
+                                <span class="text-[10px] bg-primaryPurple/30 text-lavender px-2 py-0.5 rounded-full font-bold">88% Safety Score</span>
+                            </div>
+                            <p class="text-[10px] text-lavender">Via Ring Express Highway • 19 mins (9.1 km)</p>
+                            <div class="grid grid-cols-3 gap-1 pt-1 text-[9px] text-textMuted border-t border-primaryPurple/20">
+                                <span>💡 100% Street Lighting</span>
+                                <span>👥 Moderate Activity</span>
+                                <span>🏥 1 Nearby Hospital</span>
+                            </div>
+                        </div>
+
+                        <!-- Route 3: Public Activity -->
+                        <div class="glass-card p-3 rounded-2xl border border-primaryPurple/30 space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-1.5">
+                                    <span class="text-xs">🏪</span>
+                                    <h4 class="text-xs font-bold text-white">3. Public Market Corridor</h4>
+                                </div>
+                                <span class="text-[10px] bg-warningYellow/20 text-warningYellow px-2 py-0.5 rounded-full font-bold">82% Safety Score</span>
+                            </div>
+                            <p class="text-[10px] text-lavender">Via South Ext. Commercial Hub • 26 mins (7.8 km)</p>
+                            <div class="grid grid-cols-3 gap-1 pt-1 text-[9px] text-textMuted border-t border-primaryPurple/20">
+                                <span>💡 80% Street Lighting</span>
+                                <span>👥 Very High Activity</span>
+                                <span>🏪 24/7 Open Stores</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="showToast('Safe Route Selected', 'Navigation started with continuous safety tracking.', '🗺️'); navigateTo('home');" class="w-full py-3 rounded-2xl bg-gradient-to-r from-neonPink to-primaryPurple text-white font-bold text-xs shadow-lg shadow-neonPink/30">
+                        Start Safe Navigation Mode
+                    </button>
+                </div>
+            `;
+        }
+
+        // Template 8: Emergency Assistance Screen
+        function renderEmergencyAssistanceScreen() {
+            return `
+                <div class="p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-base font-bold text-white">Emergency Assistance Hub</h2>
+                            <p class="text-[11px] text-textMuted">Direct dispatch and emergency resources</p>
+                        </div>
+                        <span class="text-[9px] bg-neonPink/20 text-neonPink px-2 py-0.5 rounded-full font-bold animate-pulse">24/7 Active</span>
+                    </div>
+
+                    <!-- GPS Location Banner -->
+                    <div class="glass-card p-3 rounded-2xl border border-primaryPurple/30 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-successGreen">📍</span>
+                                <p class="text-xs font-bold text-white">Your Live GPS Position</p>
+                            </div>
+                            <button onclick="copyLocationToClipboard()" class="px-2 py-1 rounded-lg bg-primaryPurple/30 text-lavender text-[10px] font-bold hover:text-white">
+                                📋 Copy Link
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-lavender bg-bgNavy/80 p-2 rounded-xl font-mono border border-primaryPurple/20">
+                            ${state.userLocation.address} (${state.userLocation.lat}, ${state.userLocation.lng})
+                        </p>
+                    </div>
+
+                    <!-- Direct Emergency Call Buttons -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="initiateEmergencyCall('Women Helpline', '1091', 'WOMEN HELPLINE DISPATCH')" class="p-3 bg-gradient-to-br from-neonPink/30 to-bgCard border border-neonPink/50 rounded-2xl text-left space-y-1 hover:border-neonPink transition">
+                            <div class="flex justify-between items-center">
+                                <span class="text-base">🚨</span>
+                                <span class="text-[10px] font-bold text-neonPink font-mono">1091</span>
+                            </div>
+                            <h4 class="text-xs font-bold text-white">Women Helpline</h4>
+                            <p class="text-[9px] text-textMuted">National Women Distress</p>
+                        </button>
+
+                        <button onclick="initiateEmergencyCall('Police Dispatch', '112', 'POLICE EMERGENCY DISPATCH')" class="p-3 bg-gradient-to-br from-primaryPurple/30 to-bgCard border border-primaryPurple/50 rounded-2xl text-left space-y-1 hover:border-primaryPurple transition">
+                            <div class="flex justify-between items-center">
+                                <span class="text-base">👮</span>
+                                <span class="text-[10px] font-bold text-lavender font-mono">112</span>
+                            </div>
+                            <h4 class="text-xs font-bold text-white">Police Control</h4>
+                            <p class="text-[9px] text-textMuted">Emergency Response</p>
+                        </button>
+                    </div>
+
+                    <!-- Nearby Safety Help Points -->
+                    <div class="space-y-2">
+                        <h4 class="text-xs font-bold text-lavender uppercase tracking-wider">Nearby Safety Points</h4>
+                        <div class="space-y-1.5">
+                            <div class="bg-bgCard p-2.5 rounded-xl border border-primaryPurple/20 flex items-center justify-between text-xs">
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-sm">👮</span>
+                                    <div>
+                                        <p class="font-bold text-white text-[11px]">Connaught Place Police Station</p>
+                                        <p class="text-[9px] text-textMuted">0.4 km away • Open 24/7</p>
+                                    </div>
+                                </div>
+                                <button onclick="initiateEmergencyCall('Connaught Place Police Station', '011-23341000', 'NEARBY POLICE DISPATCH')" class="px-2.5 py-1 rounded-lg bg-primaryPurple/30 text-lavender text-[10px] font-bold">Call</button>
+                            </div>
+
+                            <div class="bg-bgCard p-2.5 rounded-xl border border-primaryPurple/20 flex items-center justify-between text-xs">
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-sm">🏥</span>
+                                    <div>
+                                        <p class="font-bold text-white text-[11px]">RML Hospital Emergency Desk</p>
+                                        <p class="text-[9px] text-textMuted">1.2 km away • Trauma Care</p>
+                                    </div>
+                                </div>
+                                <button onclick="initiateEmergencyCall('RML Hospital Emergency Desk', '011-23365555', 'HOSPITAL DISPATCH')" class="px-2.5 py-1 rounded-lg bg-primaryPurple/30 text-lavender text-[10px] font-bold">Call</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Template 9: Contacts Manager
+        function renderContactsScreen() {
+            return `
+                <div class="p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-base font-bold text-white">Trusted Guardians</h2>
+                            <p class="text-[11px] text-textMuted">Contacts who receive instant emergency alerts</p>
+                        </div>
+                    </div>
+
+                    <!-- Add Contact Form -->
+                    <div class="glass-card p-3 rounded-2xl border border-primaryPurple/30 space-y-2">
+                        <h4 class="text-xs font-bold text-lavender">Add New Guardian</h4>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <input id="contactNameInput" type="text" placeholder="Full Name" class="bg-bgNavy border border-primaryPurple/30 rounded-xl px-2.5 py-1.5 text-xs text-white outline-none">
+                            <input id="contactPhoneInput" type="text" placeholder="Phone Number" class="bg-bgNavy border border-primaryPurple/30 rounded-xl px-2.5 py-1.5 text-xs text-white outline-none">
+                        </div>
+                        <div class="flex space-x-2">
+                            <input id="contactRelationInput" type="text" placeholder="Relation (e.g. Sister, Friend)" class="bg-bgNavy border border-primaryPurple/30 rounded-xl px-2.5 py-1.5 text-xs text-white outline-none w-2/3">
+                            <button onclick="addContact()" class="w-1/3 bg-neonPink hover:bg-neonPink/90 text-white font-bold text-xs rounded-xl transition">Add</button>
+                        </div>
+                    </div>
+
+                    <!-- Contact List -->
+                    <div class="space-y-2">
+                        ${state.contacts.map(c => `
+                            <div class="glass-card p-3 rounded-2xl border border-primaryPurple/30 flex items-center justify-between">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-8 h-8 rounded-full bg-primaryPurple/30 text-lavender font-bold flex items-center justify-center text-xs">
+                                        ${c.name.charAt(0)}
+                                    </div>
+                                    <div>
+                                        <h4 class="text-xs font-bold text-white">${c.name}</h4>
+                                        <p class="text-[10px] text-textMuted">${c.phone} • ${c.relation}</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-1.5">
+                                    <button onclick="initiateEmergencyCall('${c.name}', '${c.phone}', 'GUARDIAN CONTACT CALL')" class="p-1.5 bg-primaryPurple/20 text-lavender hover:text-white rounded-lg text-xs">
+                                        📞
+                                    </button>
+                                    <button onclick="removeContact('${c.id}')" class="p-1.5 bg-red-500/20 text-red-400 hover:text-red-300 rounded-lg text-xs">
+                                        🗑️
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Template 10: Settings Control
+        function renderSettingsScreen() {
+            return `
+                <div class="p-4 space-y-3">
+                    <div>
+                        <h2 class="text-base font-bold text-white">Settings & Demo Controls</h2>
+                        <p class="text-[11px] text-textMuted">Configure safety fallback & helpline options</p>
+                    </div>
+
+                    <div class="glass-card p-3.5 rounded-2xl border border-primaryPurple/30 flex items-center justify-between">
+                        <div>
+                            <h4 class="text-xs font-bold text-white">Demo Fast Timer (15s)</h4>
+                            <p class="text-[10px] text-textMuted">Toggle 15-second vs full 10-minute fallback timer</p>
+                        </div>
+                        <input type="checkbox" ${state.useFastTimer ? 'checked' : ''} onchange="state.useFastTimer=this.checked; saveState(); showToast('Timer Updated', this.checked ? '15s Demo mode active' : 'Full 10m timer active', '⏱️');" class="accent-neonPink w-4 h-4">
+                    </div>
+
+                    <div class="glass-card p-3.5 rounded-2xl border border-primaryPurple/30 space-y-1.5">
+                        <h4 class="text-xs font-bold text-white">Emergency Helpline Number</h4>
+                        <div class="flex space-x-2">
+                            <input id="helplineInput" type="text" value="${state.helplineNumber}" class="bg-bgNavy border border-primaryPurple/40 rounded-xl px-2.5 py-1.5 text-xs text-white outline-none w-2/3">
+                            <button onclick="state.helplineNumber=document.getElementById('helplineInput').value; saveState(); showToast('Helpline Saved', 'Number updated', '📞');" class="w-1/3 bg-primaryPurple text-white text-xs font-bold rounded-xl">Save</button>
+                        </div>
+                    </div>
+
+                    <button onclick="localStorage.removeItem('sakhi_state'); state=JSON.parse(JSON.stringify(DEFAULT_STATE)); saveState(); showToast('Demo Reset', 'Default settings restored', '🔄'); navigateTo('home');" class="w-full py-2.5 border border-red-500/40 text-red-400 font-bold text-xs rounded-xl hover:bg-red-500/10 transition">
+                        Reset Application Defaults
+                    </button>
+                </div>
+            `;
+        }
+
+        // Window Load Handler
+        window.onload = function() {
+            updateClock();
+            setInterval(updateClock, 30000);
+
+            if (!state.hasCompletedOnboarding) {
+                navigateTo('splash');
+            } else {
+                navigateTo('home');
+            }
+        };
+    </script>
+</body>
+</html>
